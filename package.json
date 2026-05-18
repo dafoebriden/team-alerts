@@ -1,14 +1,16 @@
 {
   "name": "team-alerts",
   "version": "0.1.0",
-  "description": "Structured operational alerts with pluggable transports (Discord first).",
+  "description": "Structured operational alerts with pluggable transports (Discord first). Aligns with team_alerts Python @107f761c94c1fb4c0ab489a11f516ea7c90f25c0.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "files": [
@@ -16,6 +18,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepare": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest"
   },
