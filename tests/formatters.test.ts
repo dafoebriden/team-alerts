@@ -89,7 +89,7 @@ describe("formatters", () => {
   it("formatAlertDiscordText no banner by default", () => {
     const alert = createAlert({ message: "x", severity: Severity.LOW });
     const out = formatAlertDiscordText(alert);
-    expect(out.startsWith("**LOW**")).toBe(true);
+    expect(out.startsWith("\u{1F7E2} **LOW**")).toBe(true);
   });
 
   it("formatAlertDiscordText with banner", () => {

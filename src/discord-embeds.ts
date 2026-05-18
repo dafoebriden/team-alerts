@@ -15,8 +15,12 @@ import type {
   DiscordTransportOptions,
   MetadataUrlLinkStyle,
 } from "./discord-options.js";
-import { discordRelativeTimestamp, formatSeverityWithLevelBar } from "./formatters.js";
-import type { Alert } from "./models.js";
+import {
+  discordRelativeTimestamp,
+  formatSeverityForDiscord,
+  severityRenderStyleEffective,
+} from "./formatters.js";
+import type { Alert, SeverityRenderStyle } from "./models.js";
 
 export function tracebackFitsSingleExceptionField(tracebackText: string): boolean {
   if (!tracebackText) {
@@ -67,7 +71,11 @@ function truncateStr(s: string, maxLen: number): string {
 
 export function metadataToEmbedFields(
   metadata: Record<string, unknown>,
-  options: { urlLinkStyle: MetadataUrlLinkStyle; maxFields?: number },
+  options: {
+    urlLinkStyle: MetadataUrlLinkStyle;
+    maxFields?: number;
+    metadataEmbedFieldsInline?: boolean;
+  },
 ): Array<Record<string, unknown>> {
   const maxFields = options.maxFields ?? DISCORD_EMBED_MAX_FIELDS;
   const fields: Array<Record<string, unknown>> = [];
@@ -83,14 +91,16 @@ export function metadataToEmbedFields(
       val = `[${name}](${val.replaceAll(")", "%29")})`;
     }
     val = truncateStr(val, DISCORD_EMBED_FIELD_VALUE_MAX);
-    fields.push({ name, value: val, inline: val.length < 80 });
+    const inline =
+      options.metadataEmbedFieldsInline === false ? false : val.length < 80;
+    fields.push({ name, value: val, inline });
   }
   return fields;
 }
 
-function embedHeaderBlock(alert: Alert): string {
+function embedHeaderBlock(alert: Alert, severityRenderStyle: SeverityRenderStyle): string {
   const lines: string[] = [];
-  lines.push(formatSeverityWithLevelBar(alert.severity));
+  lines.push(formatSeverityForDiscord(alert.severity, severityRenderStyle));
   if (alert.service) {
     lines.push(`**Service:** ${alert.service}`);
   }
@@ -112,8 +122,11 @@ function embedHeaderBlock(alert: Alert): string {
   return lines.join("\n").trim();
 }
 
-function descriptionHeaderAndOverflow(alert: Alert): [string, string] {
-  const header = embedHeaderBlock(alert);
+function descriptionHeaderAndOverflow(
+  alert: Alert,
+  severityRenderStyle: SeverityRenderStyle,
+): [string, string] {
+  const header = embedHeaderBlock(alert, severityRenderStyle);
   const rawMsg = alert.message ?? "";
   if (!rawMsg.trim()) {
     let desc = header;
@@ -144,7 +157,11 @@ export function buildAlertEmbed(
   const rawTitle = (alert.title ?? "").trim();
   const title = truncateStr(rawTitle || "Alert", 256);
 
-  let [desc, overflow] = descriptionHeaderAndOverflow(alert);
+  const severityStyle = severityRenderStyleEffective(
+    options.options.severityRenderStyle,
+    alert.discordSeverityRenderStyle,
+  );
+  let [desc, overflow] = descriptionHeaderAndOverflow(alert, severityStyle);
 
   const needExc = Boolean(options.includeExceptionInBody && options.exceptionText);
   const maxMeta = DISCORD_EMBED_MAX_FIELDS - (needExc ? 1 : 0);
@@ -159,6 +176,7 @@ export function buildAlertEmbed(
     embed.fields = metadataToEmbedFields(alert.metadata, {
       urlLinkStyle: options.options.metadataUrlLinkStyle,
       maxFields: Math.max(0, maxMeta),
+      metadataEmbedFieldsInline: options.options.metadataEmbedFieldsInline,
     });
   }
 
@@ -194,7 +212,7 @@ export function buildAlertEmbed(
     embed.timestamp = iso.replace(/\+00:00$/, "Z");
   }
 
-  const cap = fitEmbedUnderTotalCap(embed, overflow === "", alert);
+  const cap = fitEmbedUnderTotalCap(embed, overflow === "", alert, options.options);
   if (cap[1] != null) {
     overflow = cap[1];
   }
@@ -210,6 +228,7 @@ function fitEmbedUnderTotalCap(
   embed: Record<string, unknown>,
   messageIsInlined: boolean,
   alert: Alert,
+  transportOptions: DiscordTransportOptions,
 ): [Record<string, unknown>, string | null] {
   if (!messageIsInlined) {
     return [embed, null];
@@ -229,7 +248,11 @@ function fitEmbedUnderTotalCap(
     return [embed, null];
   }
 
-  const header = embedHeaderBlock(alert);
+  const severityStyle = severityRenderStyleEffective(
+    transportOptions.severityRenderStyle,
+    alert.discordSeverityRenderStyle,
+  );
+  const header = embedHeaderBlock(alert, severityStyle);
   let note = `${header}\n\n*(Full message in attachment.)*`.trim();
   if (note.length > DISCORD_EMBED_DESCRIPTION_MAX) {
     note = note.slice(0, DISCORD_EMBED_DESCRIPTION_MAX);

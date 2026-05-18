@@ -62,7 +62,7 @@ describe("DiscordTransport", () => {
     expect(payload.embeds?.length).toBeGreaterThan(0);
     const desc = payload.embeds[0].description as string;
     expect(desc).toContain("hello");
-    expect(desc).toContain("\u2588");
+    expect(desc).toContain("\u{1F7E2}");
   });
 
   it("plain payload style overrides default embed", async () => {
@@ -79,7 +79,7 @@ describe("DiscordTransport", () => {
     const payload = JSON.parse(init.body as string);
     expect(payload.embeds == null || payload.embeds.length === 0).toBe(true);
     expect(payload.content).toContain("plain body");
-    expect(payload.content).toContain("\u2588");
+    expect(payload.content).toContain("\u{1F7E0}");
   });
 
   it("send http error retries", async () => {
@@ -178,7 +178,7 @@ describe("DiscordTransport", () => {
     const payload = JSON.parse(init.body as string);
     const content = payload.content as string;
     expect(content.startsWith(DEFAULT_ALERT_BANNER_LINE)).toBe(false);
-    expect(content.startsWith("**LOW**")).toBe(true);
+    expect(content.startsWith("\u{1F7E2} **LOW**")).toBe(true);
   });
 
   it("request exception retries", async () => {
@@ -241,7 +241,7 @@ describe("DiscordTransport", () => {
     expect(payload.embeds[0].title).toBe("T");
     expect(payload.embeds[0].description).toContain("hello");
     expect(payload.embeds[0].description).toContain("trace-99");
-    expect(payload.embeds[0].description).toContain("\u2588");
+    expect(payload.embeds[0].description).toContain("\u{1F534}");
   });
 
   it("allowed mentions roles", async () => {

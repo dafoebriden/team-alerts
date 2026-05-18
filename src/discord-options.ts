@@ -1,3 +1,5 @@
+import type { SeverityRenderStyle } from "./models.js";
+
 export type MetadataUrlLinkStyle = "angle" | "markdown";
 
 export interface AllowedMentionsOptions {
@@ -45,6 +47,8 @@ export interface DiscordTransportOptions {
   staticLinks: Record<string, string>;
   envMetadataKeys: readonly string[];
   metadataUrlLinkStyle: MetadataUrlLinkStyle;
+  severityRenderStyle: SeverityRenderStyle;
+  metadataEmbedFieldsInline: boolean;
   alertBanner: string | null;
   useEmbeds: boolean;
   allowedMentions: AllowedMentionsOptions | null;
@@ -67,6 +71,8 @@ function defaultDiscordTransportOptions(): DiscordTransportOptions {
     staticLinks: {},
     envMetadataKeys: [],
     metadataUrlLinkStyle: "angle",
+    severityRenderStyle: "emoji",
+    metadataEmbedFieldsInline: true,
     alertBanner: null,
     useEmbeds: true,
     allowedMentions: null,
@@ -155,6 +161,20 @@ export function discordTransportOptionsFromEnv(params?: {
   const alertFooter = (process.env.TEAM_ALERTS_ALERT_FOOTER ?? "").trim() || null;
   const embedFooter = (process.env.TEAM_ALERTS_EMBED_FOOTER ?? "").trim() || null;
 
+  const severityStyleRaw = (process.env.TEAM_ALERTS_SEVERITY_RENDER_STYLE ?? "").trim().toLowerCase();
+  let severityRenderStyle: SeverityRenderStyle = "emoji";
+  if (["bar", "label", "emoji", "emoji_bar"].includes(severityStyleRaw)) {
+    severityRenderStyle = severityStyleRaw as SeverityRenderStyle;
+  }
+
+  const inlineRaw = (process.env.TEAM_ALERTS_METADATA_EMBED_FIELDS_INLINE ?? "").trim().toLowerCase();
+  let metadataEmbedFieldsInline = true;
+  if (["0", "false", "no", "off"].includes(inlineRaw)) {
+    metadataEmbedFieldsInline = false;
+  } else if (["1", "true", "yes", "on"].includes(inlineRaw)) {
+    metadataEmbedFieldsInline = true;
+  }
+
   const allowed = allowedMentionsOptionsFromEnv();
 
   const maxAttemptsRaw = (process.env.TEAM_ALERTS_WEBHOOK_MAX_ATTEMPTS ?? "").trim();
@@ -172,6 +192,8 @@ export function discordTransportOptionsFromEnv(params?: {
     staticLinks: {},
     envMetadataKeys: envKeys,
     metadataUrlLinkStyle: linkStyle,
+    severityRenderStyle,
+    metadataEmbedFieldsInline,
     alertBanner,
     useEmbeds,
     allowedMentions: allowed,

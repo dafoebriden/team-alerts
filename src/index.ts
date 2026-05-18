@@ -31,13 +31,22 @@ export {
   formatAlertDiscordText,
   formatException,
   formatMetadataMarkdown,
+  formatSeverityForDiscord,
   formatSeverityLabel,
   formatSeverityWithLevelBar,
+  severityRenderStyleEffective,
   splitLongText,
   truncateText,
 } from "./formatters.js";
 export { githubBlobUrl, iterTracebackFrames, pickGithubFrame, repoRelativePath } from "./links.js";
-export { createAlert, type Alert, type AlertInit, type DiscordPayloadStyle } from "./models.js";
+export {
+  createAlert,
+  type Alert,
+  type AlertInit,
+  type AlertSeverityRenderStyle,
+  type DiscordPayloadStyle,
+  type SeverityRenderStyle,
+} from "./models.js";
 export type { SendResult } from "./result.js";
 export type { BaseTransport } from "./transports/base.js";
 export { DiscordTransport, type DiscordTransportInit } from "./transports/discord.js";

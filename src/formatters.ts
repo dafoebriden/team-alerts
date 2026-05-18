@@ -4,7 +4,11 @@ import {
   type Severity,
 } from "./constants.js";
 import type { MetadataUrlLinkStyle } from "./discord-options.js";
-import type { Alert } from "./models.js";
+import type {
+  Alert,
+  AlertSeverityRenderStyle,
+  SeverityRenderStyle,
+} from "./models.js";
 
 export function formatSeverityLabel(severity: Severity): string {
   return severity;
@@ -24,6 +28,40 @@ export function formatSeverityWithLevelBar(severity: Severity): string {
   const filled = SEVERITY_BAR_FILLED[severity];
   const bar = "\u2588".repeat(filled) + "\u2591".repeat(LEVEL_BAR_WIDTH - filled);
   return `**${label}**  \`${bar}\``;
+}
+
+const SEVERITY_EMOJI: Record<Severity, string> = {
+  LOW: "\u{1F7E2}",
+  MEDIUM: "\u{1F7E1}",
+  HIGH: "\u{1F7E0}",
+  CRITICAL: "\u{1F534}",
+};
+
+export function formatSeverityForDiscord(
+  severity: Severity,
+  renderStyle: SeverityRenderStyle = "emoji",
+): string {
+  const label = formatSeverityLabel(severity);
+  if (renderStyle === "label") {
+    return `**${label}**`;
+  }
+  if (renderStyle === "emoji") {
+    return `${SEVERITY_EMOJI[severity]} **${label}**`;
+  }
+  if (renderStyle === "emoji_bar") {
+    return `${SEVERITY_EMOJI[severity]} ${formatSeverityWithLevelBar(severity)}`;
+  }
+  return formatSeverityWithLevelBar(severity);
+}
+
+export function severityRenderStyleEffective(
+  transportStyle: SeverityRenderStyle,
+  alertStyle: AlertSeverityRenderStyle | undefined,
+): SeverityRenderStyle {
+  if (alertStyle == null || alertStyle === "auto") {
+    return transportStyle;
+  }
+  return alertStyle;
 }
 
 export function discordRelativeTimestamp(dt: Date): string {
@@ -193,6 +231,7 @@ export function formatAlertDiscordText(
     exceptionAttachmentFilename?: string;
     metadataUrlLinkStyle?: MetadataUrlLinkStyle;
     alertBanner?: string;
+    severityRenderStyle?: SeverityRenderStyle;
   } = {},
 ): string {
   const maxChars = options.maxChars ?? DISCORD_CONTENT_MAX_CHARS;
@@ -201,11 +240,13 @@ export function formatAlertDiscordText(
   const exceptionAttachmentFilename = options.exceptionAttachmentFilename ?? "traceback.txt";
   const metadataUrlLinkStyle = options.metadataUrlLinkStyle ?? "angle";
   const alertBanner = options.alertBanner ?? "";
+  const severityRenderStyle = options.severityRenderStyle ?? "emoji";
 
   const parts = alertBodyParts(alert, {
     includeExceptionInBody,
     exceptionAttachmentFilename,
     metadataUrlLinkStyle,
+    severityRenderStyle,
   });
   let body = parts.join("\n");
   const line = normalizeBannerLine(alertBanner);
@@ -226,18 +267,21 @@ export function formatAlertDiscordChunks(
     exceptionAttachmentFilename?: string;
     metadataUrlLinkStyle?: MetadataUrlLinkStyle;
     alertBanner?: string;
+    severityRenderStyle?: SeverityRenderStyle;
   } = {},
 ): string[] {
   const chunkSize = options.chunkSize ?? DEFAULT_CHUNK_SIZE;
   const includeExceptionInBody = options.includeExceptionInBody ?? true;
   const exceptionAttachmentFilename = options.exceptionAttachmentFilename ?? "traceback.txt";
   const metadataUrlLinkStyle = options.metadataUrlLinkStyle ?? "angle";
+  const severityRenderStyle = options.severityRenderStyle ?? "emoji";
   const alertBanner = options.alertBanner ?? "";
 
   const parts = alertBodyParts(alert, {
     includeExceptionInBody,
     exceptionAttachmentFilename,
     metadataUrlLinkStyle,
+    severityRenderStyle,
   });
   let body = parts.join("\n");
   const line = normalizeBannerLine(alertBanner);
@@ -280,10 +324,11 @@ function alertBodyParts(
     includeExceptionInBody: boolean;
     exceptionAttachmentFilename: string;
     metadataUrlLinkStyle: MetadataUrlLinkStyle;
+    severityRenderStyle: SeverityRenderStyle;
   },
 ): string[] {
   const lines: string[] = [];
-  lines.push(formatSeverityWithLevelBar(alert.severity));
+  lines.push(formatSeverityForDiscord(alert.severity, options.severityRenderStyle));
   if (alert.service) {
     lines.push(`**Service:** \`${escapeBackticks(alert.service)}\``);
   }

@@ -19,6 +19,7 @@ import {
   appendFooterToLastChunk,
   formatAlertDiscordChunks,
   formatException,
+  severityRenderStyleEffective,
 } from "../formatters.js";
 import { githubBlobUrl, pickGithubFrame, repoRelativePath } from "../links.js";
 import { createAlert, type Alert } from "../models.js";
@@ -201,6 +202,11 @@ export class DiscordTransport implements BaseTransport {
       return this.sendEmbedMode(prepared, tbText, mentions);
     }
 
+    const severityStyle = severityRenderStyleEffective(
+      this.options.severityRenderStyle,
+      prepared.discordSeverityRenderStyle,
+    );
+
     if (useFile) {
       let chunks = [
         ...formatAlertDiscordChunks(prepared, {
@@ -208,6 +214,7 @@ export class DiscordTransport implements BaseTransport {
           exceptionAttachmentFilename: this.options.exceptionAttachmentFilename,
           metadataUrlLinkStyle: this.options.metadataUrlLinkStyle,
           alertBanner: alertBannerLine(this.options),
+          severityRenderStyle: severityStyle,
         }),
       ];
       chunks = appendFooterToLastChunk(chunks, this.options.alertFooter);
@@ -229,6 +236,7 @@ export class DiscordTransport implements BaseTransport {
       ...formatAlertDiscordChunks(prepared, {
         metadataUrlLinkStyle: this.options.metadataUrlLinkStyle,
         alertBanner: alertBannerLine(this.options),
+        severityRenderStyle: severityStyle,
       }),
     ];
     chunksPlain = appendFooterToLastChunk(chunksPlain, this.options.alertFooter);
